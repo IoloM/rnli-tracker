@@ -17,7 +17,7 @@ export function station(id) {
   ${s.flag ? `<p class="flag">${esc(s.flag.text)} <a href="${esc(s.flag.source)}" target="_blank" rel="noopener">Source</a></p>` : ''}
   ${v?.note ? `<p class="note">${esc(v.note)}</p>` : ''}
   ${v?.photos.length ? `<div class="pics">${v.photos.map((p, i) => thumb(p, `Photo ${i + 1} from the visit to ${s.name}`)).join('')}</div>` : ''}
-  <div class="acts">${app.owner ? `<button class="btn" data-edit="${id}">${v ? 'Edit visit' : 'Mark as visited'}</button>` : ''}<a class="btn plain" href="${esc(s.url)}" target="_blank" rel="noopener">Station page on rnli.org</a></div>`);
+  <div class="acts">${app.owner ? `<button class="btn" data-edit="${id}">${v ? 'Edit visit' : 'Mark as visited'}</button>${v ? '' : `<button class="btn plain" data-plan="${id}">Add to a trip</button>`}` : ''}<a class="btn plain" href="${esc(s.url)}" target="_blank" rel="noopener">Station page on rnli.org</a></div>`);
 }
 
 const thumb = (p, alt) => `<a href="${esc(p.url)}" data-photo="${esc(p.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.thumb)}" alt="${esc(alt)}"></a>`;
@@ -43,7 +43,7 @@ function paintBank() {
 export async function refresh() {
   const d = await app.api.load();
   app.settings = d.settings; app.visits = new Map(d.visits.filter(v => app.byId.has(v.station_id)).map(v => [v.station_id, v]));
-  paint();
+  paint(); if (document.body.classList.contains('admin')) (await import('./admin.js')).repaint();
 }
 function paint() {
   const n = app.visits.size, S = app.settings;
@@ -58,18 +58,30 @@ function paint() {
   for (const s of app.stations) { const e = marks.get(s.id), yes = app.visits.has(s.id); e.setIcon(L_icon(yes)); e.setZIndexOffset(yes ? 1000 : 0); e.getElement()?.setAttribute('aria-label', `${s.name}, ${yes ? 'visited' : 'still to go'}`); }
   app.sizePins();
 }
+const home = () => app.map.fitBounds(window.L.latLngBounds(app.stations.map(s => [s.lat, s.lng])), { padding: [12, 12], animate: false });
 const L_icon = yes => window.L.divIcon({ className: 'mk', iconSize: [30, 30], html: `<i class="pin ${yes ? 'yes' : ''}"></i>` });
 function drawMap() {
   const L = window.L, m = app.map = L.map('map', { scrollWheelZoom: true, minZoom: 4, maxZoom: 17 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
-  m.fitBounds(L.latLngBounds(app.stations.map(s => [s.lat, s.lng])), { padding: [12, 12] });
+  home();
   for (const s of app.stations) marks.set(s.id, L.marker([s.lat, s.lng], { icon: L_icon(false), title: s.name, alt: s.name }).on('click', () => station(s.id)).addTo(m));
   const size = () => m.getContainer().querySelectorAll('.mk').forEach(e => { e.classList.toggle('near', m.getZoom() >= 8); e.classList.toggle('far', m.getZoom() < 7); }); m.on('zoomend', size); app.sizePins = size;
 }
 export async function setOwner(on) {
   app.owner = on; document.body.classList.toggle('owner', on); $('#ownerbar').hidden = !on; $('#owner-link').hidden = on;
   if (on) (ownerUI ??= await import('./owner.js')).bar();
+  await screen();
 }
+// #plan and #visits are the owner's private screens. Everything else is the public page.
+async function screen() {
+  const want = /^#(plan|visits)(\/|$)/.test(location.hash), on = want && app.owner, was = document.body.classList.contains('admin');
+  document.body.classList.toggle('admin', on); $('#admin').hidden = !on;
+  document.querySelectorAll('#ownerbar [data-go]').forEach(b => b.toggleAttribute('aria-current', on && location.hash.startsWith('#' + b.dataset.go)));
+  if (want && !on && app.api) return (ownerUI ??= await import('./owner.js')).signIn();
+  if (on) { if (!was || location.hash !== screen.at) scrollTo(0, 0); screen.at = location.hash; await (await import('./admin.js')).show(); }
+  else if (was) { app.map.invalidateSize(); home(); }
+}
+addEventListener('hashchange', screen);
 
 document.addEventListener('click', async e => {
   const pic = e.target.closest('[data-photo]');
@@ -79,7 +91,8 @@ document.addEventListener('click', async e => {
     const list = pic.closest('#bank') ? allPhotos($('#bank-region').value) : app.visits.get(own.station_id).photos; return view(list, list.findIndex(p => p.id === own.id));
   }
   if (e.target.dataset.step) return step(+e.target.dataset.step);
-  const t = e.target.closest('[data-id],[data-edit]'); if (!t || e.composedPath().some(x => x.matches?.('[data-own]'))) return;
+  const t = e.target.closest('[data-id],[data-edit],[data-plan]'); if (!t || e.composedPath().some(x => x.matches?.('[data-own]'))) return;
+  if (t.dataset.plan) return (await import('./admin.js')).addTo(t.dataset.plan);
   if (t.dataset.edit) return (ownerUI ??= await import('./owner.js')).editVisit(t.dataset.edit);
   $('#results').hidden = true; station(t.dataset.id);
   if (t.closest('#results')) { const s = app.byId.get(t.dataset.id); app.map.setView([s.lat, s.lng], 10); }
@@ -112,7 +125,7 @@ try {
   app.api = await connect();
   if (app.api.demo) { const b = $('#banner'); b.hidden = false; b.textContent = 'Private test copy. The visits shown are made-up examples.'; }
   const own = await app.api.check().catch(() => false);
-  await refresh(); if (own) await setOwner(true);
+  await refresh(); if (own) await setOwner(true); else await screen();
 } catch (e) {
   console.error(e); const b = $('#banner'); b.hidden = false; b.textContent = 'The latest visits could not be loaded. Check your connection and refresh.';
   $('#n').textContent = '–'; $('#raised').parentElement.textContent = 'Help me raise money for the RNLI'; $('#donate').href = 'https://www.gofundme.com/f/raising-money-for-the-rnli-by-visiting-all-stations';

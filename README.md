@@ -16,7 +16,7 @@ Contains Open Data licensed under the GIS Open Data Licence. The credit in the f
 - A visit is hidden from the public for 3 hours by default, so it does not show where Iolo is right now. The database enforces this.
 - Photos are redrawn and stripped of EXIF, XMP and IPTC data before upload.
 - Notes with an email address or phone number are refused by the page and the database.
-- Route plans stay in the phone's own storage. Start place and stations go to OSRM and Nominatim only when a timetable is made.
+- Trip plans are in a private table that visitors cannot read. Start places and stations go to OSRM and Nominatim, with no name attached, to work out drives.
 
 ## Supabase
 Connected 27 December 2026: project `rnli-tracker` (ref `heomujjphhdgjcfcuyfv`), separate from the planner's project in the same account. Never touch the planner project.

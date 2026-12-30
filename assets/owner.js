@@ -6,8 +6,8 @@ const say = (f, t) => { f.querySelector('.err').textContent = t || ''; };
 const busy = async (f, fn) => { const b = f.querySelector('[type=submit]'), t = b.textContent; b.disabled = true; say(f); try { await fn(x => b.textContent = x); } catch (e) { say(f, e.message || 'Something went wrong. Nothing was lost, so try again.'); } finally { b.disabled = false; b.textContent = t; } };
 
 export function bar() {
-  $('#ownerbar').innerHTML = '<button data-go="add">Add visit</button><button data-go="near">Nearest</button><button data-go="route">Route</button><button data-go="list">Checklist</button><button data-go="more">More</button>';
-  $('#ownerbar').onclick = e => ({ add, near: nearest, route: async () => (await import('./route.js')).route(), list: checklist, more })[e.target.dataset.go]?.();
+  $('#ownerbar').innerHTML = '<button data-go="add">Add visit</button><button data-go="near">Nearest</button><button data-go="plan">Trips</button><button data-go="visits">Visits</button><button data-go="more">More</button>';
+  $('#ownerbar').onclick = e => ({ add, near: nearest, plan: () => location.hash = '#plan', visits: () => location.hash = '#visits', more })[e.target.dataset.go]?.();
 }
 export function signIn(create = false) {
   const b = open(`<h2>${create ? 'Create the owner account' : 'Owner sign in'}</h2><p>${create ? 'This works once, and only for the owner\'s email address.' : 'Only Iolo can sign in. You do not need an account to look around or donate.'}</p>
@@ -70,7 +70,7 @@ export function editVisit(id) {
     e.target.disabled = true; try { await app.api.deleteVisit(v); await refresh(); shut(); toast('Visit removed'); } catch (x) { say(f, x.message); await refresh(); e.target.disabled = false; } });
 }
 
-async function checklist() {
+export async function checklist() {
   const b = open(`<h2>Checklist</h2><p>Tick a station only if you have been there. Dates marked "suggested" come from your emails, calendar and fundraiser posts, so check them first. Leave a date empty if you are not sure.</p>
   <input id="clq" type="search" placeholder="Filter by station, county or country" aria-label="Filter stations"><p class="small" id="cln"></p><form data-own><ul class="list" id="cl"></ul><p class="err" role="alert"></p><button class="btn" type="submit">Save ticked stations</button></form>`);
   const f = b.querySelector('form'), sug = new Map((await app.api.suggestions().catch(() => [])).map(x => [x.station_id, x])), picked = new Map();
@@ -94,16 +94,17 @@ async function checklist() {
 
 function more() {
   const S = app.settings, b = open(`<h2>More</h2><h3>Fundraising</h3><form id="money"><label>Raised so far (£)<input name="raised" type="number" min="0" step="0.01" inputmode="decimal" value="${+S.raised}" required></label><label>Donation link<input name="url" type="url" value="${esc(S.donate_url)}" required></label><p class="err" role="alert"></p><button class="btn" type="submit">Save fundraising</button></form>
-  <h3>Backup</h3><form id="back"><label class="check"><input name="pics" type="checkbox"><span>Include the photos. This makes a much bigger file.</span></label><p class="err" role="alert"></p><button class="btn plain" type="submit">Download backup</button></form>
-  <h3>Account</h3><button class="btn plain" id="out">Sign out</button>`);
+  <h3>Backup</h3><p class="small">Includes your private trip plans, so keep the file to yourself.</p><form id="back"><label class="check"><input name="pics" type="checkbox"><span>Include the photos. This makes a much bigger file.</span></label><p class="err" role="alert"></p><button class="btn plain" type="submit">Download backup</button></form>
+  <h3>Account</h3><div class="acts">${location.hash.startsWith('#plan') || location.hash.startsWith('#visits') ? '<button class="btn plain" id="pub">See the public site</button>' : ''}<button class="btn plain" id="out">Sign out</button></div>`);
   b.querySelector('#money').onsubmit = e => { e.preventDefault(); const f = e.target; busy(f, async () => {
     const u = f.url.value.trim(); if (!/^https:\/\/(www\.gofundme\.com|gofund\.me)\//.test(u)) throw new Error('Use a full link that starts with https://www.gofundme.com/');
     await app.api.saveSettings({ raised: +f.raised.value, raised_on: ukToday(), donate_url: u }); await refresh(); shut(); toast('Fundraising updated'); }); };
   b.querySelector('#back').onsubmit = e => { e.preventDefault(); const f = e.target; busy(f, async tell => {
-    await refresh(); const withPics = f.pics.checked, visits = [];
+    await refresh(); const trips = await (await import('./admin.js')).allTrips(), withPics = f.pics.checked, visits = [];
     for (const v of [...app.visits.values()].sort(newestFirst)) { const s = app.byId.get(v.station_id), photos = [];
       for (const p of v.photos) { const o = { path: p.path, url: p.url, width: p.width, height: p.height }; if (withPics) { tell('Fetching photos…'); const r = await fetch(p.url); if (!r.ok) throw new Error('A photo could not be fetched, so no backup was made. Try again.'); const bl = await r.blob(); o.data = await new Promise((y, n) => { const x = new FileReader(); x.onload = () => y(x.result); x.onerror = n; x.readAsDataURL(bl); }); } photos.push(o); }
       visits.push({ station_id: v.station_id, station: s.name, country: s.country, visited_on: v.visited_on, note: v.note, public_from: v.public_from, photos }); }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ made: new Date().toISOString(), count: visits.length, total_stations: app.stations.length, fundraising: app.settings, visits }, null, 1)], { type: 'application/json' })); a.download = `lifeboat-visits-${ukToday()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); toast(`Backup of ${visits.length} visits downloaded`); }); };
-  b.querySelector('#out').onclick = async () => { await app.api.signOut(); await setOwner(false); await refresh(); shut(); toast('Signed out'); };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ made: new Date().toISOString(), count: visits.length, total_stations: app.stations.length, fundraising: app.settings, visits, trips }, null, 1)], { type: 'application/json' })); a.download = `lifeboat-visits-${ukToday()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); toast(`Backup of ${visits.length} visits and ${trips.length} trip${trips.length === 1 ? '' : 's'} downloaded`); }); };
+  b.querySelector('#pub')?.addEventListener('click', () => { shut(); location.hash = ''; });
+  b.querySelector('#out').onclick = async () => { try { await (await import('./admin.js')).leave(); } catch (e) { return toast(e.message); } await app.api.signOut(); await setOwner(false); await refresh(); shut(); toast('Signed out'); };
 }

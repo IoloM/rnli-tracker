@@ -8,7 +8,7 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
  create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text); alter table storage.objects enable row level security;
  grant usage on schema auth, storage to anon, authenticated; grant all on storage.objects to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
  alter default privileges in schema public grant all on tables to anon, authenticated;`);
-for (const f of ['20261226000000_tracker', '20261227000000_no_target', '20261230000000_photo_order']) await db.exec(await readFile(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+for (const f of ['20261226000000_tracker', '20261227000000_no_target', '20261230000000_photo_order', '20261231000000_trips']) await db.exec(await readFile(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
 const me = '11111111-1111-1111-1111-111111111111', other = '22222222-2222-2222-2222-222222222222';
 const as = async (role, uid, sql) => { await db.exec(`set request.uid='${uid || ''}'; set role ${role}`); try { return await db.query(sql); } finally { await db.exec('reset role'); } };
 const no = (role, uid, sql) => assert.rejects(as(role, uid, sql), sql);
@@ -39,3 +39,10 @@ test('another signed-in person cannot change or read private things', async () =
 test('owner can edit and undo', async () => {
   assert.equal((await as('authenticated', me, `update settings set raised=425 returning id`)).rows.length, 1); await no('authenticated', me, `update settings set donate_url='https://evil.example/'`);
   await as('authenticated', me, `delete from visits where station_id='1111'`); assert.equal((await db.query(`select count(*)::int n from photos where station_id='1111'`)).rows[0].n, 0); assert.equal((await as('authenticated', me, `delete from storage.objects returning id`)).rows.length, 1); });
+test('trips are private to the owner and old copies cannot overwrite', async () => {
+  const id = '33333333-3333-3333-3333-333333333333', add = `insert into trips(id,name,data) values('${id}','Secret trip','{"days":[]}') returning rev`;
+  await no('anon', '', add); await no('authenticated', other, add); assert.equal((await as('authenticated', me, add)).rows[0].rev, 1);
+  for (const q of ['select * from trips', 'select name from trips', `update trips set name='x'`, 'delete from trips', 'truncate trips']) await no('anon', '', q);
+  for (const q of ['select * from trips', `update trips set name='x' returning id`, 'delete from trips returning id']) assert.equal((await as('authenticated', other, q)).rows.length, 0, q);
+  assert.equal((await as('authenticated', me, `update trips set name='New' where id='${id}' and rev=1 returning rev`)).rows[0].rev, 2); assert.equal((await as('authenticated', me, `update trips set name='Old' where id='${id}' and rev=1 returning rev`)).rows.length, 0);
+  await no('authenticated', me, `update trips set data='[]'`); assert.equal((await as('authenticated', me, 'delete from trips returning id')).rows.length, 1); });

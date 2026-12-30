@@ -41,6 +41,17 @@ export async function connect() {
     },
     async deletePhoto(p) { ok(await db.from('photos').delete().eq('id', p.id)); await wipe([p]); },
     async saveSettings(s) { if (!ok(await db.from('settings').update(s).eq('id', 1).select('id')).length) throw new Error('Not saved. Sign in again and retry.'); },
+    // Trips are private: only the owner can read them. Returns the new version number, or null if another device changed it first.
+    async trips() { return owner ? all('trips', 'id,name,data,rev', 'id') : []; },
+    async saveTrip(t, by) {
+      const row = { name: t.name, data: t.data }; let rev = t.rev;
+      if (!rev) { const r = await db.from('trips').insert({ id: t.id, ...row }).select('rev'); if (!r.error) return r.data[0].rev; if (r.error.code !== '23505') throw new Error(r.error.message); }
+      const put = async n => ok(await db.from('trips').update(row).eq('id', t.id).eq('rev', n).select('rev'))[0]?.rev;
+      const done = rev && await put(rev); if (done) return done;
+      // An earlier save from this same tab may have worked with its answer lost, so check who wrote last.
+      const [now] = ok(await db.from('trips').select('rev,by:data->>by').eq('id', t.id)); return now?.by === by ? await put(now.rev) ?? null : null;
+    },
+    async deleteTrip(id) { ok(await db.from('trips').delete().eq('id', id)); },
     async suggestions() { return ok(await db.from('date_suggestions').select('station_id,suggested_on,reason')); }
   };
   async function wipe(ps) {

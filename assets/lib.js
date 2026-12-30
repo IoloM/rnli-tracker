@@ -33,14 +33,19 @@ export function shortestOrder(m, back = false) {
   const order = []; while (end >= 0) { order.unshift(end + 1); const p = from[set * n + end]; set ^= 1 << end; end = p; }
   return order;
 }
-// drives = seconds for each drive in order. A last extra drive means going back to the start.
-export function timetable(start, drives, stops) {
-  let t = new Date(start); const add = mins => t = new Date(t.getTime() + mins * 60000), rows = [];
-  drives.forEach((sec, i) => {
-    const drive = Math.ceil(sec / 60), leave = t; add(drive + BUFFER_MIN);
-    const arrive = t; if (i < stops) add(VISIT_MIN);
-    rows.push({ leave, drive, arrive, depart: i < stops ? t : null });
-  });
-  return { rows, finish: t, minutes: Math.round((t - new Date(start)) / 60000) };
+// One day's timings. secs = seconds for each drive in order. With no start place the day begins at the first
+// station, and one drive more than the stations need means going on to a finish place.
+// A stop can have its own minutes and a booked time (at). day.now re-times the rest from "leaving now".
+export function dayTimes(day, secs, hasStart) {
+  const on = t => new Date(`${day.date}T${t}:00`), begin = on(day.time), rows = []; let t = begin, k = hasStart ? 0 : -1, driving = 0;
+  const add = mins => t = new Date(t.getTime() + mins * 60000), go = () => { if (k >= 0) { const d = Math.ceil(secs[k] / 60); driving += d; add(d + BUFFER_MIN); } k++; };
+  for (const s of day.stops) {
+    if (day.now?.id === s.id) t = on(day.now.t);
+    const leave = t; go(); const arrive = t; let wait = 0, late = 0;
+    if (s.at) { const gap = Math.round((on(s.at) - t) / 60000); if (gap > 0) add(wait = gap); else late = -gap; }
+    add(s.mins || VISIT_MIN); rows.push({ leave, arrive, wait, late, depart: t });
+  }
+  if (day.stops.length && secs.length > k) go();
+  return { begin, rows, finish: t, driving, minutes: Math.round((t - begin) / 60000) };
 }
 export const span = m => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? m % 60 + ' min' : m >= 60 ? '' : '0 min');
