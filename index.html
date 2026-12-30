@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.supabase.co; connect-src 'self' blob: data: https://*.supabase.co https://router.project-osrm.org https://nominatim.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Iolo's lifeboat station challenge</title>
+<meta name="description" content="Iolo is visiting every RNLI lifeboat station to raise money for the RNLI. See the map, follow the visits and donate.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Iolo is visiting every RNLI lifeboat station">
+<meta property="og:description" content="238 stations around the UK and Ireland, one fundraiser. See how far it has got, and donate.">
+<meta property="og:url" content="https://iolom.github.io/rnli-tracker/">
+<meta property="og:image" content="https://iolom.github.io/rnli-tracker/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A map of the UK and Ireland made of dots, one for each lifeboat station">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d3b45">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<p id="banner" class="banner" hidden></p>
+<header class="top">
+  <div class="intro">
+    <h1>Visiting every lifeboat station</h1>
+    <p>I'm Iolo. I'm travelling to every RNLI lifeboat station in the UK, Ireland, the Isle of Man and the Channel Islands to raise money for the RNLI.</p>
+  </div>
+  <section class="count" aria-label="Progress">
+    <p class="big"><strong id="n">…</strong> <span>of <span id="total">238</span> visited</span></p>
+    <progress id="bar" max="238" value="0" aria-label="Stations visited"></progress>
+  </section>
+  <section class="donate" aria-label="Fundraising">
+    <p><strong id="raised">…</strong> <span>so far</span></p>
+    <a id="donate" class="btn give" target="_blank" rel="noopener">Donate on GoFundMe</a>
+    <p class="small" id="raised-on"></p>
+  </section>
+</header>
+<main>
+  <section class="mapwrap" aria-label="Map">
+    <div class="search">
+      <label class="sr" for="q">Search stations</label>
+      <input id="q" type="search" placeholder="Search for a station or county" autocomplete="off">
+      <ul id="results" hidden></ul>
+    </div>
+    <div id="map"></div>
+    <p class="key"><span><i class="pin yes"></i>Visited</span><span><i class="pin"></i>Still to go</span><a id="to-photos" href="#photos" hidden>See all photos</a></p>
+  </section>
+  <div class="side">
+    <section aria-labelledby="h-regions"><h2 id="h-regions">By region</h2><ul id="regions" class="regions"></ul></section>
+    <section aria-labelledby="h-time"><h2 id="h-time">Visits so far</h2><ol id="timeline" class="timeline"></ol><button id="more" class="btn plain" hidden>Show more visits</button></section>
+  </div>
+</main>
+<section class="bank" id="photos" aria-labelledby="bank-title" hidden>
+  <div class="bankhead"><h2 id="bank-title">All photos</h2><label><span class="sr">Show photos from</span><select id="bank-region"></select></label></div>
+  <div class="pics" id="bank"></div>
+  <button id="bank-more" class="btn plain wide" hidden>Show more photos</button>
+</section>
+<footer>
+  <p><strong>This is my personal fundraiser. It is not an official RNLI website and is not run or endorsed by the RNLI.</strong></p>
+  <p id="credit"></p>
+  <p><button id="owner-link" class="link">Owner sign in</button></p>
+</footer>
+<nav id="ownerbar" class="ownerbar" hidden aria-label="Owner tools"></nav>
+<dialog id="sheet"><button class="close" aria-label="Close">×</button><div id="sheet-body"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

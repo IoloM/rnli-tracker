@@ -1,0 +1,11 @@
+{
+  "Leverburgh": {"kind":"closed","text":"Reported closed at the end of September 2025. The RNLI still counts it in its list of 238 but shows no lifeboat here. Check before travelling.","source":"https://en.wikipedia.org/wiki/Leverburgh_Lifeboat_Station"},
+  "Wandsworth Riverside": {"kind":"renamed","text":"Replaced Chiswick lifeboat station, which closed and moved here in autumn 2026.","source":"https://rnli.org/news-and-media/2026/september/21/chiswick-rnli-becomes-wandsworth-riverside-rnli"},
+  "Dart": {"kind":"moved","text":"Moved to a new station on Sandquay Road in December 2025.","source":"https://rnli.org/news-and-media/2025/december/11/dart-rnli-volunteers-mark-major-milestone-as-their-new-station-is-complete"},
+  "Humber": {"kind":"moved","text":"Moved from Spurn Point to Grimsby docks in 2023. It is inside a secure dock, so arrange access first.","source":"https://data-rnli.opendata.arcgis.com/"},
+  "Pwllheli": {"kind":"moved","text":"Moved to a new building on the other side of the harbour. The RNLI dates the old site's closure to 2020.","source":"https://data-rnli.opendata.arcgis.com/"},
+  "Weymouth": {"kind":"temporary","text":"Refurbishment was due to start in May 2026, with the crew working from the Old Harbour Dive Centre along the quay. Check which site is in use.","source":"https://rnli.org/news-and-media/2026/april/27/major-refurbishment-to-begin-at-weymouth-rnli-lifeboat-station"},
+  "Walton and Frinton": {"kind":"moved","text":"Returned to its seafront boathouse in August 2026 after a temporary spell at Titchmarsh Marina.","source":"https://rnli.org/news-and-media/2026/august/20/walton-and-frinton-lifeboat-station-returns-to-its-home-boathouse"},
+  "Douglas": {"kind":"planned","text":"The RNLI has applied for permission to build at a new site. Check the current location before travelling.","source":"https://rnli.org/news-and-media/2026/april/13/rnli-submits-planning-application-for-modern-new-facility-for-douglas"},
+  "Clifden": {"kind":"location","text":"Sources put this station's pin about 1.4 km apart. The RNLI's own position is shown.","source":"https://data-rnli.opendata.arcgis.com/"}
+}
